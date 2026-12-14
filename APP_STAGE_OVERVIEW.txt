@@ -1,0 +1,318 @@
+WORD BATTLE - CURRENT APPLICATION STAGE
+=======================================
+
+Document date: 2026-12-14
+Repository: ahmedrayyan395/EWordyGame
+
+1. PROJECT SUMMARY
+
+Word Battle is a full-stack multiplayer word-changing game. It uses a React/Vite
+frontend and a Flask/Socket.IO backend. The game is also prepared to run as a
+Telegram Mini App.
+
+The core game rule is: each player changes exactly one letter in the current
+word to create a valid dictionary word of the configured length. The changed
+word cannot have been used earlier in the match. The turn passes to the other
+player after a valid move.
+
+2. CURRENTLY IMPLEMENTED FEATURES
+
+Frontend:
+- A responsive React interface for browser and Telegram use.
+- A home screen with multiplayer and same-phone modes.
+- Word-length settings from 3 to 8 letters.
+- Turn-time settings of 10, 15, 30, or 60 seconds.
+- A same-phone pass-and-play game with player names, a letter board, keyboard,
+  turn timer, surrender action, challenge action, and result screen.
+- An online lobby with room creation and six-character room-code joining.
+- A waiting-room screen for the host with a shareable Telegram invite link.
+- Automatic room joining from Telegram or browser start parameters.
+- A live online game view with player badges, timer, board, keyboard, move
+  feedback, challenge feedback, surrender, and result screen.
+- Demo Player identity in local browser development.
+- Telegram profile display and Telegram chat sharing in Mini App mode.
+
+Backend:
+- Flask application entry point at backend/app.py.
+- Health endpoint at GET /health.
+- Dictionary endpoints for word validation, random starting words, and legal
+  moves.
+- Flask-SocketIO multiplayer event handling.
+- Random six-character room codes.
+- Host and guest room joining.
+- Server-side game state, turn tracking, move validation, challenges,
+  surrender, leave/disconnect handling, and turn timers.
+- CORS support for browser development.
+- Configurable room word lengths and turn durations.
+- Telegram initData verification for Mini App socket connections.
+- SQLite storage for Telegram user profiles.
+- In-memory room storage suitable for development and a single application
+  process.
+
+Dictionary:
+- Uses english_words/web2 as the dictionary source.
+- Filters words to 3-8 ASCII alphabetic words.
+- Uses a curated common-word list as preferred starting-word candidates.
+- Detects whether a move changes exactly one letter.
+- Finds all unused, valid, one-letter-apart moves for challenges.
+
+Telegram integration:
+- Supports browser mode and Telegram Mini App mode.
+- Validates Telegram WebApp initData using the bot token in Telegram mode.
+- Rejects socket connections without valid initData when IN_TELEGRAM=true.
+- Creates or updates Telegram users in telegram_users.sqlite3 on connection.
+- Stores Telegram ID, names, username, language, flags, photo URL, and timestamps.
+- Builds links using startapp=join_<ROOM_CODE>.
+- Uses Telegram's chat-sharing link behavior when inside Telegram.
+
+3. APPLICATION FLOW
+
+Browser or Telegram startup:
+1. React reads the Telegram identity and optional start/join parameter.
+2. The app expands the Telegram WebApp view when available.
+3. The frontend connects to the Socket.IO backend.
+4. In Telegram mode, the initData is included with the socket connection.
+5. The backend validates initData and optionally saves the Telegram profile.
+
+Same-phone flow:
+1. The player chooses multiplayer or same-phone mode.
+2. The player chooses word length and turn duration.
+3. Both player names are entered.
+4. The backend dictionary API supplies a random starting word.
+5. Player 1 takes the first turn.
+6. A player taps a letter and chooses a replacement.
+7. The frontend checks dictionary validity, letter count, used words, and
+   exactly-one-letter difference.
+8. Valid moves alternate turns and reset the timer.
+9. The match ends on a valid challenge, surrender, timeout, or disconnect.
+
+Online room flow:
+1. A host chooses Create New Room.
+2. The backend creates a random six-character code and stores the host.
+3. The lobby waiting screen provides the code and Telegram invite link.
+4. A guest enters the code or opens the Telegram startapp link.
+5. The backend adds the guest and creates the shared GameState.
+6. Both clients receive game_start and switch to the online game screen.
+7. Each action is sent to the backend and validated server-side.
+8. The backend emits updated state to everyone in the Socket.IO room.
+9. The turn deadline is scheduled and timeout is enforced by a background task.
+10. Leaving or disconnecting forfeits an active match.
+
+4. PROJECT STRUCTURE
+
+frontend/
+- src/App.jsx: top-level screens and socket lifecycle.
+- src/components/Home.jsx: mode, settings, and join/create entry.
+- src/components/LocalGame.jsx: pass-and-play game.
+- src/components/OnlineLobby.jsx: room creation, cancellation, and joining.
+- src/components/OnlineGame.jsx: live multiplayer game screen.
+- src/components/WordBoard.jsx: current/edited word display.
+- src/components/WordKeyboard.jsx: replacement-letter controls.
+- src/gameEngine.js: local browser game rules.
+- src/gameSettings.js: supported settings.
+- src/socket.js: Socket.IO client setup.
+- src/telegram.js: Telegram environment and invite helpers.
+- src/styles.css: application presentation.
+- dist/: previously built Vite production output.
+
+backend/
+- app.py: Flask app, REST routes, and Socket.IO startup.
+- config.py: environment-backed settings and game options.
+- word_validator.py: dictionary, starter words, and legal moves.
+- game_engine.py: server-side game rules and timeout handling.
+- room_manager.py: in-memory two-player rooms.
+- socket_events.py: Socket.IO connection and gameplay events.
+- telegram_auth.py: Telegram initData HMAC validation.
+- user_database.py: SQLite Telegram profile persistence.
+- telegram_users.sqlite3: persistent Telegram profile database.
+- tests/: dictionary, engine, rooms, socket, and Telegram user tests.
+
+5. API AND SOCKET INTERFACE
+
+REST:
+- GET /health
+- POST /api/dictionary/validate
+- POST /api/dictionary/random
+- POST /api/dictionary/legal-moves
+
+Socket events received by the backend:
+- connect
+- create_room
+- join_room
+- submit_move
+- challenge
+- surrender
+- leave_room
+- disconnect
+
+Socket events emitted to clients:
+- connected
+- game_start
+- state
+- move_result
+- challenge_result
+- error_msg
+
+6. CONFIGURATION
+
+Frontend environment values:
+- VITE_IN_TELEGRAM: true for Telegram mode, false for browser mode.
+- VITE_BOT_USERNAME: Telegram bot username without @.
+- VITE_API_URL: public backend URL for deployments that do not use Vite proxying.
+
+Render Static Site placeholders:
+- VITE_IN_TELEGRAM=<true_FOR_TELEGRAM_OR_false_FOR_BROWSER>
+- VITE_API_URL=https://<YOUR-BACKEND-SERVICE>.onrender.com
+- VITE_BOT_USERNAME=<YOUR_BOT_USERNAME_WITHOUT_@>
+
+Backend environment values:
+- IN_TELEGRAM: enables mandatory Telegram initData validation.
+- TELEGRAM_BOT_TOKEN: Telegram bot token used for initData validation.
+- USER_DATABASE_PATH: SQLite profile database location.
+- SECRET_KEY: application secret setting.
+- PORT: Render injects this automatically; local development defaults to 5000.
+- REDIS_URL and DATABASE_URL: present for future infrastructure but not the
+  primary storage path for the current in-memory multiplayer implementation.
+
+Render Web Service placeholders:
+- PORT=<RENDER_INJECTED_PORT>
+- IN_TELEGRAM=<true_FOR_TELEGRAM_OR_false_FOR_BROWSER>
+- TELEGRAM_BOT_TOKEN=<YOUR_TELEGRAM_BOT_TOKEN>
+- SECRET_KEY=<YOUR_LONG_RANDOM_SECRET>
+- USER_DATABASE_PATH=/var/data/telegram_users.sqlite3
+- REDIS_URL=<REDIS_CONNECTION_URL_OR_LEAVE_UNSET>
+- DATABASE_URL=<DATABASE_CONNECTION_URL_OR_LEAVE_UNSET>
+
+Browser development uses Demo Player and permits unauthenticated local sockets.
+Telegram development and deployment require valid initData and a bot token.
+
+7. TESTING AND VERIFICATION
+
+The backend contains pytest test modules for:
+- Dictionary validation and API behavior.
+- Word validity and legal moves.
+- Local game engine rules.
+- Room creation, joining, and leaving.
+- Socket room settings.
+- Socket gameplay.
+- Telegram user database behavior.
+
+Verified results:
+- Frontend production build: passed with Vite.
+- Backend test suite in browser mode: 28 tests passed, with 5 subtests passed.
+- For browser-mode test verification, the process environment was set with
+  IN_TELEGRAM=false so the tests could create unauthenticated local sockets.
+- The default local backend .env can enable Telegram-only socket authentication;
+  browser tests must explicitly run with Telegram mode disabled or provide valid
+  Telegram initData.
+
+The frontend uses Vite and React. Its production build command is:
+
+cd frontend
+npm run build
+
+The backend test command, from the repository root or backend directory, is:
+
+pytest
+
+8. RUNNING THE CURRENT STAGE
+
+Backend:
+cd backend
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python app.py
+
+Frontend:
+cd frontend
+npm install
+npm run dev
+
+Open the Vite URL, normally http://localhost:5173.
+
+For Telegram Mini App development:
+- Create/configure a bot with BotFather.
+- Start the backend and frontend.
+- Run ngrok against port 5173.
+- Set the public HTTPS Vite URL as the Mini App URL.
+- Set IN_TELEGRAM=true and TELEGRAM_BOT_TOKEN in backend/.env.
+- Set VITE_IN_TELEGRAM=true and VITE_BOT_USERNAME in frontend/.env.
+- Restart Vite after changing frontend environment values.
+
+Render deployment setup:
+
+Backend as a Render Web Service:
+- Repository: ahmedrayyan395/EWordyGame
+- Root directory: backend
+- Runtime: Python
+- Build command: pip install -r requirements.txt
+- Start command: python app.py
+- Required environment placeholders:
+  PORT=<RENDER_INJECTED_AUTOMATICALLY>
+  IN_TELEGRAM=true
+  TELEGRAM_BOT_TOKEN=<YOUR_TELEGRAM_BOT_TOKEN>
+  SECRET_KEY=<YOUR_LONG_RANDOM_SECRET>
+  USER_DATABASE_PATH=/var/data/telegram_users.sqlite3
+- Optional persistent disk:
+  Mount path: /var/data
+  File: /var/data/telegram_users.sqlite3
+- Optional placeholders:
+  REDIS_URL=<REDIS_CONNECTION_URL_OR_LEAVE_UNSET>
+  DATABASE_URL=<DATABASE_CONNECTION_URL_OR_LEAVE_UNSET>
+- Public backend URL example:
+  https://<YOUR-BACKEND-SERVICE>.onrender.com
+
+Frontend as a Render Static Site:
+- Repository: ahmedrayyan395/EWordyGame
+- Root directory: frontend
+- Build command: npm ci && npm run build
+- Publish directory: dist
+- Required build-environment placeholders:
+  VITE_IN_TELEGRAM=<true_FOR_TELEGRAM_OR_false_FOR_BROWSER>
+  VITE_API_URL=https://<YOUR-BACKEND-SERVICE>.onrender.com
+  VITE_BOT_USERNAME=<YOUR_BOT_USERNAME_WITHOUT_@>
+- Public frontend URL example:
+  https://<YOUR-FRONTEND-SITE>.onrender.app
+- Rebuild the Static Site after changing any VITE_* value.
+- Set the Telegram bot Mini App URL to the public frontend HTTPS URL.
+
+9. CURRENT LIMITATIONS AND NEXT-STAGE WORK
+
+- Multiplayer rooms are stored in memory and are lost when the backend process
+  restarts or is replaced by another process.
+- RoomManager is therefore not horizontally scalable. Redis or another shared
+  room store is needed for multiple backend instances.
+- The Home screen has a Public Rooms tab, but the current stage does not maintain
+  or return a public-room list. It explains that no public rooms are listed and
+  provides private-room creation and code joining instead.
+- There is no persistent match history or ranking system.
+- There is no rating, leaderboard, accounts system, or matchmaking.
+- There is no frontend unit-test suite in the repository yet.
+- The deployed frontend must configure VITE_API_URL if it does not use the Vite
+  development proxy.
+- Telegram initData validation requires a real bot token and does not run in
+  ordinary unauthenticated browser mode.
+- A SQLite Telegram profile database is implemented, but it is separate from
+  game-room or match state.
+- Socket and room cleanup is basic; production deployment would benefit from
+  stronger reconnection handling, room TTL cleanup, observability, and auth.
+
+10. STAGE ASSESSMENT
+
+The application is at a working prototype/MVP stage. It has:
+- A usable same-phone game.
+- A usable private-room online game.
+- Server-authoritative multiplayer move validation.
+- Timers, challenges, surrender, leave, disconnect, and result handling.
+- Dictionary-backed word validation.
+- Telegram Mini App launch, invite, authentication, and profile persistence.
+- Backend test coverage across the main gameplay subsystems.
+
+The next major stage should focus on deployment and operational readiness:
+- Shared Redis-backed rooms and Socket.IO coordination.
+- Production database and secure configuration.
+- Public-room discovery or removal of the unfinished public-room label.
+- Reconnection and abandoned-room recovery.
+- Additional frontend tests and end-to-end tests.
+- Production HTTPS deployment for frontend and backend.

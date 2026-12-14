@@ -1,0 +1,19 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Show Telegram users",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "${workspaceFolder}\\backend\\show_telegram_users.py"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    }
+  ]
+}
