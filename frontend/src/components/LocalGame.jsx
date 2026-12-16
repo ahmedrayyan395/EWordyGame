@@ -3,6 +3,7 @@ import { submit, challenge, isValid, legalMoves, randomWord } from "../gameEngin
 import WordBoard from "./WordBoard";
 import WordKeyboard from "./WordKeyboard";
 import WordIllustration from "./WordIllustration";
+import AdsgramReplayButton from "./AdsgramReplayButton";
 import { DEFAULT_GAME_SETTINGS } from "../gameSettings";
 
 export default function LocalGame({ onExit, settings = DEFAULT_GAME_SETTINGS }) {
@@ -231,9 +232,11 @@ export default function LocalGame({ onExit, settings = DEFAULT_GAME_SETTINGS }) 
         <div className="big">🏆</div>
         <h2>{names[state.winner]} wins!</h2>
         <p className="msg">{state.reason}</p>
-        <button className="btn primary full" onClick={startMatch} disabled={starting}>
-          {starting ? "Choosing a word…" : "Play again with a new word"}
-        </button>
+        {msg && <p className="msg" role="alert">{msg}</p>}
+        <AdsgramReplayButton
+          onReward={startMatch}
+          label={starting ? "Choosing a word…" : "Watch ad & play again"}
+        />
         <button className="btn text-button full" onClick={onExit}>Home</button>
       </main>
     );
