@@ -48,6 +48,10 @@ Room links created by the app open the Mini App with a `join_...` start paramete
 
 Keep the backend running while the Mini App is in use. If ngrok assigns a new URL, update the BotFather Mini App URL. For a deployed frontend that does not use the Vite development proxy, set `VITE_API_URL` to the public HTTPS backend URL. In Telegram mode, the backend rejects socket connections that do not include valid Telegram Web App init data.
 
+## AdsGram rewarded ads
+
+The frontend loads the AdsGram SDK and uses Reward block `65798` on the local and online result screens. Players can choose to watch an ad to play another local match or return home to find another online match. The replay/continue action is granted only after the rewarded ad finishes.
+
 ## Deploy on Render
 
 ### Backend Web Service

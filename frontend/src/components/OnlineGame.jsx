@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { socket } from "../socket";
 import WordBoard from "./WordBoard";
 import WordKeyboard from "./WordKeyboard";
+import AdsgramReplayButton from "./AdsgramReplayButton";
 
 export default function OnlineGame({ state, playerIdx, onExit }) {
   const [guess, setGuess] = useState("");
@@ -112,7 +113,8 @@ export default function OnlineGame({ state, playerIdx, onExit }) {
         <div className="big">{state.winner === playerIdx ? "🏆" : "💀"}</div>
         <h2>{names[state.winner]} wins!</h2>
         <p className="msg">{state.reason}</p>
-        <button className="btn primary full" onClick={onExit}>Back to home</button>
+        <AdsgramReplayButton onReward={onExit} label="Watch ad & find another match" />
+        <button className="btn text-button full" onClick={onExit}>Back to home</button>
       </main>
     );
   }
